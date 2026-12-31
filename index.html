@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020816" />
+    <meta property="og:title" content="بحبك ي حنه · 2027" />
+    <meta property="og:description" content="سَنة جَديدة ستأتي وأنتِ مَعي، دُمتِ لِقلبي حَبيبةً في كُلِّ الأعوام." />
+    <meta property="og:type" content="website" />
+    <title>بحبك ي حنه · 2027</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <canvas id="rose-canvas" aria-label="وردة بيبي بلو ثلاثية الأبعاد منسوجة بجملة بحبك ي حنه وبـ 143 لغة"></canvas>
+
+    <!-- زر الصوت فقط (نسخة بيبي بلو صافية لـ حنه) -->
+    <nav class="top-bar" aria-label="التحكم في الصوت">
+      <button id="sound-toggle" class="sound-pill" type="button" aria-label="تشغيل أو كتم الأغنية"></button>
+    </nav>
+
+    <!-- العنوان الشاعري الافتتاحي -->
+    <header id="rose-intro" class="rose-intro">
+      <h1>
+        <span class="intro-line">سَنة جَديدة ستأتي وأنتِ مَعي</span>
+        <span class="intro-love">«بحبك ي حنه»</span>
+        <span class="intro-sub">ليلة 2027</span>
+      </h1>
+    </header>
+
+    <!-- شريط التحكم السفلي الهادئ -->
+    <section class="rose-controls" aria-label="التحكم في مشهد الوردة">
+      <p id="rose-caption" class="rose-caption">المِسي أي بتلة… وشوفي «بحبك ي حنه»</p>
+      <div class="control-row">
+        <button id="zoom-toggle-btn" class="ctrl-btn" type="button">لاقيتي «بحبك ي حنه»؟</button>
+        <button id="pause-toggle-btn" class="ctrl-btn" type="button">تثبيت</button>
+        <button id="open-letter-btn" class="ctrl-btn ctrl-btn--primary" type="button">رسالة 2027</button>
+      </div>
+    </section>
+
+    <!-- طبقة رسالة 2027 الشعرية لـ حنه -->
+    <div id="letter-modal" class="letter-modal" hidden>
+      <article class="letter-card" role="dialog" aria-modal="true" aria-labelledby="rose-letter-title">
+        <button id="close-letter-btn" class="close-x" type="button" aria-label="إغلاق الرسالة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="modal-year">2027</div>
+        <h2 id="rose-letter-title"></h2>
+        <div id="rose-letter-body" class="modal-verses"></div>
+        <p id="rose-letter-sig" class="modal-sig"></p>
+        <div class="modal-buttons">
+          <button id="save-rose-btn" class="modal-primary-btn" type="button"></button>
+        </div>
+      </article>
+    </div>
+
+    <div id="toast" class="toast-notice" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
