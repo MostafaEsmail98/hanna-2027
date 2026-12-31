@@ -34,18 +34,27 @@ const toastEl = document.getElementById('toast');
 
 function renderSoundButton() {
   const muted = soundEngine.isMuted;
-  soundBtn.innerHTML = `${muted ? ICONS.soundOff : ICONS.soundOn}<span>${muted ? 'كتم' : 'الصوت'}</span>`;
-  soundBtn.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
-  soundBtn.setAttribute('aria-pressed', String(!muted));
+  const waitingStart = soundEngine.trackReady && !soundEngine.hasStarted && !muted;
+  const label = muted ? 'كتم' : waitingStart ? 'شغّلي الأغنية' : 'الصوت';
+  soundBtn.innerHTML = `${muted ? ICONS.soundOff : ICONS.soundOn}<span>${label}</span>`;
+  soundBtn.setAttribute('aria-label', muted ? 'تشغيل الأغنية' : waitingStart ? 'شغّلي الأغنية' : 'كتم الصوت');
+  soundBtn.setAttribute('aria-pressed', String(!muted && soundEngine.hasStarted));
 }
+soundEngine.onStateChange = renderSoundButton;
 renderSoundButton();
+soundEngine.tryAutoplay();
+
 soundBtn.addEventListener('click', () => {
   soundEngine.toggleMute();
-  if (!soundEngine.isMuted) {
-    soundEngine.startMusic();
-  }
   renderSoundButton();
 });
+
+// أي أول لمسة في أي مكان على الشاشة تشغّل الأغنية فوراً على الموبايل
+const unlockFirstGesture = (e) => {
+  if (e.target && e.target.closest && e.target.closest('#sound-toggle')) return;
+  soundEngine.startMusic();
+};
+window.addEventListener('pointerdown', unlockFirstGesture, { once: true, capture: true });
 
 // محتوى نافذة الرسالة الشعرية لـ حنه
 document.getElementById('rose-letter-title').textContent = GIFT_CONTENT.finalLetter.heading;

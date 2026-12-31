@@ -23,6 +23,8 @@ class GiftAudioEngine {
     this.trackEl = null;
     this.trackReady = false;
     this.trackStarted = false;
+    this.hasStarted = false;
+    this.onStateChange = null;
 
     this.scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
@@ -30,11 +32,33 @@ class GiftAudioEngine {
       const audio = new Audio(SONG_URL);
       audio.loop = true;
       audio.preload = 'auto';
-      audio.volume = 0.72;
+      audio.volume = 0.78;
       audio.playsInline = true;
       this.trackEl = audio;
       this.trackReady = true;
     }
+  }
+
+  notifyState() {
+    if (typeof this.onStateChange === 'function') {
+      this.onStateChange();
+    }
+  }
+
+  tryAutoplay() {
+    if (this.isMuted || !this.trackReady || !this.trackEl || this.trackStarted) return;
+    this.trackEl.volume = 0.01;
+    this.trackEl
+      .play()
+      .then(() => {
+        this.trackStarted = true;
+        this.hasStarted = true;
+        this.fadeTrackTo(0.8);
+        this.notifyState();
+      })
+      .catch(() => {
+        // Mobile Safari/Chrome waits for first user gesture
+      });
   }
 
   unlock() {
@@ -60,19 +84,23 @@ class GiftAudioEngine {
     if (this.trackReady && this.trackEl) {
       this.stopAmbient();
       if (this.trackEl.paused) {
-        this.trackEl.volume = 0.01;
+        this.trackEl.volume = this.trackStarted ? 0.45 : 0.01;
         this.trackEl
           .play()
           .then(() => {
             this.trackStarted = true;
-            this.fadeTrackTo(0.75);
+            this.hasStarted = true;
+            this.fadeTrackTo(0.8);
+            this.notifyState();
           })
           .catch(() => {});
       }
       return;
     }
 
+    this.hasStarted = true;
     this.startDreamcoreAmbient();
+    this.notifyState();
   }
 
   fadeTrackTo(targetVol) {
@@ -92,6 +120,10 @@ class GiftAudioEngine {
 
   toggleMute() {
     this.unlock();
+    if (!this.hasStarted && !this.isMuted) {
+      this.startMusic();
+      return this.isMuted;
+    }
     this.isMuted = !this.isMuted;
 
     if (this.master && this.ctx) {
@@ -103,13 +135,22 @@ class GiftAudioEngine {
       if (this.isMuted) {
         this.trackEl.pause();
       } else {
-        this.trackEl.play().catch(() => {});
-        this.fadeTrackTo(0.75);
+        this.trackEl
+          .play()
+          .then(() => {
+            this.trackStarted = true;
+            this.hasStarted = true;
+            this.fadeTrackTo(0.8);
+            this.notifyState();
+          })
+          .catch(() => {});
       }
     } else if (!this.isMuted && !this.ambientRunning) {
+      this.hasStarted = true;
       this.startDreamcoreAmbient();
     }
 
+    this.notifyState();
     return this.isMuted;
   }
 
