@@ -21,6 +21,7 @@ const ICONS = {
 };
 
 const canvas = document.getElementById('rose-canvas');
+const giftGate = document.getElementById('gift-gate');
 const soundBtn = document.getElementById('sound-toggle');
 const introEl = document.getElementById('rose-intro');
 const captionEl = document.getElementById('rose-caption');
@@ -32,29 +33,63 @@ const closeLetterBtn = document.getElementById('close-letter-btn');
 const saveRoseBtn = document.getElementById('save-rose-btn');
 const toastEl = document.getElementById('toast');
 
+let isGateOpen = true;
+let gateDismissed = false;
+
 function renderSoundButton() {
   const muted = soundEngine.isMuted;
-  const waitingStart = soundEngine.trackReady && !soundEngine.hasStarted && !muted;
-  const label = muted ? 'كتم' : waitingStart ? 'شغّلي الأغنية' : 'الصوت';
+  const label = muted ? 'كتم' : 'الصوت';
   soundBtn.innerHTML = `${muted ? ICONS.soundOff : ICONS.soundOn}<span>${label}</span>`;
-  soundBtn.setAttribute('aria-label', muted ? 'تشغيل الأغنية' : waitingStart ? 'شغّلي الأغنية' : 'كتم الصوت');
-  soundBtn.setAttribute('aria-pressed', String(!muted && soundEngine.hasStarted));
+  soundBtn.setAttribute('aria-label', muted ? 'تشغيل الأغنية' : 'كتم الصوت');
+  soundBtn.setAttribute('aria-pressed', String(!muted));
 }
 soundEngine.onStateChange = renderSoundButton;
 renderSoundButton();
-soundEngine.tryAutoplay();
+
+function openGiftWithMusic() {
+  soundEngine.startMusic();
+  if (gateDismissed) return;
+  gateDismissed = true;
+  triggerHaptic(18);
+  isGateOpen = true;
+  if (giftGate && !giftGate.hidden) {
+    giftGate.classList.add('is-leaving');
+    window.setTimeout(() => {
+      giftGate.hidden = true;
+      giftGate.classList.remove('is-leaving');
+    }, 650);
+  }
+}
+
+if (giftGate) {
+  giftGate.addEventListener('click', openGiftWithMusic);
+  giftGate.addEventListener('touchend', openGiftWithMusic, { passive: true });
+}
+
+// نحاول تشغيل الأغنية تلقائياً فور الفتح؛ ولو المتصفح منع الصوت بدون لمسة نظهر بوابة «افتحي هديتك» فوراً
+soundEngine.tryAutoplay().then((started) => {
+  if (!started && soundEngine.trackReady && giftGate) {
+    isGateOpen = false;
+    gateDismissed = false;
+    giftGate.hidden = false;
+  }
+});
 
 soundBtn.addEventListener('click', () => {
   soundEngine.toggleMute();
   renderSoundButton();
 });
 
-// أي أول لمسة في أي مكان على الشاشة تشغّل الأغنية فوراً على الموبايل
-const unlockFirstGesture = (e) => {
+// ضمان تشغيل الأغنية مع أي لمسة أو ضغطة على الموبايل لو المتصفح احتاج Gesture إضافي
+const ensureMusicOnGesture = (e) => {
   if (e.target && e.target.closest && e.target.closest('#sound-toggle')) return;
-  soundEngine.startMusic();
+  if (!soundEngine.isMuted && !soundEngine.trackStarted) {
+    soundEngine.startMusic();
+  }
 };
-window.addEventListener('pointerdown', unlockFirstGesture, { once: true, capture: true });
+window.addEventListener('pointerdown', ensureMusicOnGesture, { capture: true, passive: true });
+window.addEventListener('touchend', ensureMusicOnGesture, { capture: true, passive: true });
+window.addEventListener('click', ensureMusicOnGesture, { capture: true });
 
 // محتوى نافذة الرسالة الشعرية لـ حنه
 document.getElementById('rose-letter-title').textContent = GIFT_CONTENT.finalLetter.heading;
@@ -1244,7 +1279,7 @@ async function initRoseScene() {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
 
-    if (!isPaused) {
+    if (!isPaused && isGateOpen) {
       animClock += dt;
     }
 

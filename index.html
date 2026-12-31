@@ -11,7 +11,18 @@
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
+    <audio id="bg-song" preload="auto" loop playsinline aria-hidden="true"></audio>
     <canvas id="rose-canvas" aria-label="وردة بيبي بلو ثلاثية الأبعاد منسوجة بجملة بحبك ي حنه وبـ 143 لغة"></canvas>
+
+    <!-- بوابة فتح الهدية (تظهر فقط إذا منع متصفح الموبايل تشغيل الصوت التلقائي قبل أول لمسة) -->
+    <div id="gift-gate" class="gift-gate" hidden>
+      <div class="gift-gate-card">
+        <div class="gate-year">2027</div>
+        <p class="gate-verse">سَنة جَديدة ستأتي وأنتِ مَعي</p>
+        <p class="gate-title">بحبك ي حنه</p>
+        <button id="open-gift-btn" class="gate-btn" type="button">افتحي هديتك</button>
+      </div>
+    </div>
 
     <!-- زر الصوت فقط (نسخة بيبي بلو صافية لـ حنه) -->
     <nav class="top-bar" aria-label="التحكم في الصوت">

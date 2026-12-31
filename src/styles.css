@@ -74,6 +74,85 @@ button:focus-visible {
   cursor: grabbing;
 }
 
+/* ========== بوابة فتح الهدية (عند حظر الموبايل للتشغيل التلقائي) ========== */
+.gift-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 8, 22, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gift-gate.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gift-gate-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 34px 24px 30px;
+  border-radius: 26px;
+  background: rgba(8, 18, 36, 0.86);
+  border: 1px solid rgba(149, 210, 250, 0.3);
+  text-align: center;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.gate-year {
+  font-family: 'Amiri', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--champagne);
+  letter-spacing: 0.16em;
+  direction: ltr;
+}
+
+.gate-verse {
+  font-family: 'Amiri', Georgia, serif;
+  font-size: 1.22rem;
+  color: var(--accent-soft);
+}
+
+.gate-title {
+  font-family: 'Aref Ruqaa', 'Amiri', serif;
+  font-size: clamp(2.2rem, 9.5vw, 2.9rem);
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+.gate-btn {
+  min-height: 48px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #05111f;
+  font-size: 0.96rem;
+  font-weight: 700;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease;
+}
+
+.gate-btn:hover {
+  background: var(--accent-soft);
+}
+
+.gate-btn:active {
+  transform: scale(0.96);
+}
+
 /* ========== زر الصوت العلوي ========== */
 .top-bar {
   position: fixed;

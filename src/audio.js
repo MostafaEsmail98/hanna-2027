@@ -1,8 +1,8 @@
 /**
  * محرك الصوت الذكي لهدية حنه:
- * 1) يلتقط تلقائياً أي ملف أغنية تضعه في `src/assets/song.mp3` (أو `.m4a` / `.ogg` / `.wav`) وقت الـ build والتشغيل
- *    بدون أي طلبات فاشلة أو 404 لو لسه ما ضفتش ملف.
- * 2) لو لسه مفيش ملف أغنية، يشغّل خلفية Dreamcore هادية بالـ Web Audio API تلقائياً بعد أول لمسة على الموبايل.
+ * - يشغّل الأغنية تلقائياً فور فتح الصفحة مع تكرار مستمر بدون توقف (loop + ended fallback).
+ * - إذا منع متصفح الموبايل (مثل Safari/Chrome) التشغيل التلقائي قبل أول لمسة، يرجّع false
+ *   فتظهر بوابة «افتحي هديتك» لتبدأ الأغنية فوراً بتزامن كامل مع تفتّح الوردة.
  */
 const bundledSongs = import.meta.glob('./assets/song.{mp3,m4a,ogg,wav}', {
   eager: true,
@@ -29,11 +29,36 @@ class GiftAudioEngine {
     this.scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
 
     if (SONG_URL) {
-      const audio = new Audio(SONG_URL);
+      const domAudio = document.getElementById('bg-song');
+      const audio = domAudio || new Audio();
+      audio.src = SONG_URL;
       audio.loop = true;
       audio.preload = 'auto';
-      audio.volume = 0.78;
+      audio.volume = 0.85;
       audio.playsInline = true;
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+
+      // ضمان التكرار المستمر على كل متصفحات الموبايل (حتى لو تجاهل المتصفح خاصية loop)
+      audio.addEventListener('ended', () => {
+        if (this.isMuted) return;
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      });
+
+      audio.addEventListener('play', () => {
+        this.trackStarted = true;
+        this.hasStarted = true;
+        this.notifyState();
+      });
+
+      // لو رجعت حنه للصفحة بعد تبديل التطبيق، نكمل الأغنية تلقائياً
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && this.hasStarted && !this.isMuted && audio.paused) {
+          audio.play().catch(() => {});
+        }
+      });
+
       this.trackEl = audio;
       this.trackReady = true;
     }
@@ -45,20 +70,29 @@ class GiftAudioEngine {
     }
   }
 
-  tryAutoplay() {
-    if (this.isMuted || !this.trackReady || !this.trackEl || this.trackStarted) return;
-    this.trackEl.volume = 0.01;
-    this.trackEl
-      .play()
-      .then(() => {
-        this.trackStarted = true;
-        this.hasStarted = true;
-        this.fadeTrackTo(0.8);
-        this.notifyState();
-      })
-      .catch(() => {
-        // Mobile Safari/Chrome waits for first user gesture
-      });
+  async tryAutoplay() {
+    if (this.isMuted) return false;
+    if (!this.trackReady || !this.trackEl) return true;
+    if (!this.trackEl.paused) {
+      this.trackStarted = true;
+      this.hasStarted = true;
+      this.notifyState();
+      return true;
+    }
+
+    try {
+      this.trackEl.muted = false;
+      this.trackEl.volume = 0.85;
+      this.trackEl.loop = true;
+      await this.trackEl.play();
+      this.trackStarted = true;
+      this.hasStarted = true;
+      this.notifyState();
+      return true;
+    } catch {
+      // متصفح الموبايل يمنع الصوت قبل أول لمسة — سنفتح بوابة «افتحي هديتك»
+      return false;
+    }
   }
 
   unlock() {
@@ -83,17 +117,22 @@ class GiftAudioEngine {
 
     if (this.trackReady && this.trackEl) {
       this.stopAmbient();
+      this.trackEl.muted = false;
+      this.trackEl.loop = true;
       if (this.trackEl.paused) {
-        this.trackEl.volume = this.trackStarted ? 0.45 : 0.01;
-        this.trackEl
-          .play()
-          .then(() => {
+        this.trackEl.volume = 0.85;
+        const p = this.trackEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
             this.trackStarted = true;
             this.hasStarted = true;
-            this.fadeTrackTo(0.8);
             this.notifyState();
-          })
-          .catch(() => {});
+          }).catch(() => {});
+        }
+      } else {
+        this.trackStarted = true;
+        this.hasStarted = true;
+        this.notifyState();
       }
       return;
     }
@@ -101,21 +140,6 @@ class GiftAudioEngine {
     this.hasStarted = true;
     this.startDreamcoreAmbient();
     this.notifyState();
-  }
-
-  fadeTrackTo(targetVol) {
-    if (!this.trackEl) return;
-    const step = () => {
-      if (!this.trackEl) return;
-      const diff = targetVol - this.trackEl.volume;
-      if (Math.abs(diff) < 0.025) {
-        this.trackEl.volume = Math.max(0, Math.min(1, targetVol));
-        return;
-      }
-      this.trackEl.volume = Math.max(0, Math.min(1, this.trackEl.volume + diff * 0.14));
-      window.requestAnimationFrame(step);
-    };
-    window.requestAnimationFrame(step);
   }
 
   toggleMute() {
@@ -135,12 +159,14 @@ class GiftAudioEngine {
       if (this.isMuted) {
         this.trackEl.pause();
       } else {
+        this.trackEl.muted = false;
+        this.trackEl.volume = 0.85;
+        this.trackEl.loop = true;
         this.trackEl
           .play()
           .then(() => {
             this.trackStarted = true;
             this.hasStarted = true;
-            this.fadeTrackTo(0.8);
             this.notifyState();
           })
           .catch(() => {});
@@ -182,7 +208,7 @@ class GiftAudioEngine {
   }
 
   playBloom(index = 0) {
-    const vol = this.trackStarted ? 0.055 : 0.13;
+    const vol = this.trackStarted ? 0.05 : 0.13;
     const freq = this.scale[index % this.scale.length];
     this.playTone(freq, { duration: 1.4, volume: vol });
     this.playTone(freq * 1.5, { duration: 1.0, volume: vol * 0.45, delay: 0.05 });
